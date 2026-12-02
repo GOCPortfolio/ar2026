@@ -43,17 +43,17 @@ const CONFIG = {
     {
       label: "Ceremony",
       name: "Mbakoh Garden Hall",
-      sub: "Akwanga, Nasarawa State",
-      address: "Mbakoh Garden Hall, Akwanga, Nasarawa State",          // TO CONFIRM (full street address)
-      mapQuery: "Mbakoh Garden Hall, Akwanga, Nasarawa State, Nigeria", // TO CONFIRM: paste the address exactly as Google Maps shows it
+      sub: "Keffi/Abuja Bypass, Akwanga, Nasarawa State",
+      address: "Mbakoh, Keffi/Abuja Bypass, Akwanga, Nasarawa State",
+      mapQuery: "Mbakoh Garden Hall, Keffi/Abuja Bypass, Akwanga, Nasarawa State, Nigeria", // tip: if the pin is off, paste the address exactly as Google Maps shows it, or a Maps link in mapsUrl
       mapsUrl: ""                                                       // optional: paste a Google Maps link here to override
     },
     {
       label: "Reception",
       name: "Mbakoh Garden Hall",
       sub: "Same venue",
-      address: "Mbakoh Garden Hall, Akwanga, Nasarawa State",          // TO CONFIRM
-      mapQuery: "Mbakoh Garden Hall, Akwanga, Nasarawa State, Nigeria", // TO CONFIRM
+      address: "Mbakoh, Keffi/Abuja Bypass, Akwanga, Nasarawa State",
+      mapQuery: "Mbakoh Garden Hall, Keffi/Abuja Bypass, Akwanga, Nasarawa State, Nigeria",
       mapsUrl: ""
     }
   ],
@@ -74,10 +74,11 @@ const CONFIG = {
 
   father: {
     enabled: true,
-    label: "Fathers of the Day",
+    label: "Guests of Honour",
     people: [
-      { name: "Pst. & Mrs. Godwin John", role: "" },        // TO CONFIRM exact titles / roles
-      { name: "Dr. (Prof.) & Mrs. Muhammad", role: "" }     // TO CONFIRM exact names
+      { title: "Father of the Day",      name: "Pst. Godwin John" },
+      { title: "Chairman of the Day",    name: "Dr. Pro S.Y. Umar" },        // TO CONFIRM: "Pro" = Prof.?
+      { title: "Chair Lady of the Day",  name: "Hon. Mbekyu Maidoki" }
     ]
   },
 
@@ -117,6 +118,7 @@ const CONFIG = {
   hero: {
     intervalMs: 6000,
     slides: [
+      { src: "assets/hero-0.webp", alt: "A black and white portrait of Reuben and Ashezi embracing, her ring catching the light", pos: "50% 30%" },
       { src: "assets/hero-1.webp", alt: "Ashezi and Reuben smiling together against a deep green backdrop", pos: "50% 22%" },
       { src: "assets/hero-2.webp", alt: "Ashezi and Reuben in traditional attire", pos: "50% 30%" },
       { src: "assets/hero-3.webp", alt: "Ashezi and Reuben standing together in coffee-brown outfits", pos: "50% 28%" },
@@ -142,10 +144,11 @@ const CONFIG = {
   },
 
   gifts: {
-    message: "Your presence at our wedding is the greatest gift. If you would like to bless us further, you may send a gift to the account below. Thank you for your love and generosity.", // TO CONFIRM wording
-    bank: "ACCESS BANK",
-    accountName: "REUBEN SUNDAY KIGBU",
-    accountNumber: "0082825040"
+    message: "Your presence at our wedding is the greatest gift. If you would like to bless us further, you may send a gift to either account below. Thank you for your love and generosity.", // TO CONFIRM wording
+    accounts: [
+      { bank: "ACCESS BANK", accountName: "REUBEN SUNDAY KIGBU",  accountNumber: "0082825040" },
+      { bank: "UBA",         accountName: "ASHEZI MARY ANDREW",   accountNumber: "2143965237" }
+    ]
   },
 
   faq: {
@@ -162,7 +165,7 @@ const CONFIG = {
     { role: "Make-up Artist",          name: "Tina Makeover Hub" },
     { role: "Photography & Video",     name: "Joe's Photography" },
     { role: "Bride's Outfit",          name: "Damaris Bridal's" },
-    { role: "Groom's Outfit",          name: "Okeke Chukwudi Suit&" },       // TO CONFIRM spelling
+    { role: "Groom's Outfit",          name: "Blessed Chuks Boutique" },
     { role: "Website Design",          name: "G.O.C | Brand Strategist × AI" }  // developer credit: keep last
   ],
 
@@ -459,8 +462,10 @@ const CONFIG = {
     $('#father').hidden = false;
     var fn = $('#fatherNames');
     C.father.people.forEach(function (p) {
-      fn.appendChild(el('p', 'father-name', esc(p.name)));
-      if (p.role) fn.appendChild(el('p', 'father-role', esc(p.role)));
+      var g = el('div', 'father-item');
+      g.appendChild(el('p', 'father-role', esc(p.title)));
+      g.appendChild(el('p', 'father-name', esc(p.name)));
+      fn.appendChild(g);
     });
   }
 
@@ -517,15 +522,23 @@ const CONFIG = {
   var tlines = $('#toastLines');
   C.toast.forEach(function (t, i) { tlines.appendChild(el('p', 'tline' + (i === C.toast.length - 1 ? ' last' : ''), esc(t))); });
 
-  /* ---------- gifts: copy account ---------- */
-  $('#copyAcct').addEventListener('click', function () {
-    var num = C.gifts.accountNumber;
+  /* ---------- gifts: bank cards + copy account ---------- */
+  function copyText(num) {
     function ok() { toast('Account number copied'); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(num).then(ok, fallback); else fallback();
     function fallback() {
       var t = document.createElement('textarea'); t.value = num; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0;top:0';
       document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Press and hold the number to copy'); } t.remove();
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(num).then(ok, fallback); else fallback();
+  }
+  var bankList = $('#bankList');
+  C.gifts.accounts.forEach(function (a) {
+    var card = el('div', 'bank');
+    card.innerHTML = '<p class="bank-name">' + esc(a.bank) + '</p><p class="bank-num">' + esc(a.accountNumber) + '</p><p class="bank-acct">' + esc(a.accountName) + '</p>';
+    var btn = el('button', 'btn btn-gold copy-acct', 'Copy account number'); btn.type = 'button';
+    btn.setAttribute('aria-label', 'Copy ' + a.bank + ' account number');
+    btn.addEventListener('click', function () { copyText(a.accountNumber); });
+    card.appendChild(btn); bankList.appendChild(card);
   });
 
   /* ---------- FAQ ---------- */

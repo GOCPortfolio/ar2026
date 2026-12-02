@@ -24,12 +24,12 @@ Keep the quote marks and commas exactly as they are, and change only the words i
 
 ### Still to fill in (marked `TO CONFIRM` in `script.js`)
 1. **Your live web address**: `site.url` (use `set-url.py`, section 6).
-2. **Venue full street address and Google Maps text**: `venues[...].address` and `mapQuery`. Search the hall in Google Maps, copy the address exactly as Google shows it. Optionally paste a Maps link into `mapsUrl`.
-3. **Developer WhatsApp number**: `developer.whatsapp` (international format, no `+`, e.g. `2348012345678`). The "Chat with us on WhatsApp" button in the FAQ stays hidden until this is filled.
+2. **Check the map pin**: the venue is set to "Mbakoh Garden Hall, Keffi/Abuja Bypass, Akwanga". Tap "Open in Google Maps" on the live site; if the pin is wrong, paste the hall's Google Maps link into `mapsUrl` in `venues`.
+3. **Developer WhatsApp number**: `developer.whatsapp` is set to `2348027134537` (international format, no `+`). It powers the "Chat with us on WhatsApp" button in the FAQ.
 4. **Contact person's name**: `contact.personName`.
 5. **Which numbers are RSVP lines**: `contact.callNumber` is used for "Call to RSVP" and WhatsApp (08134081299). `otherLines` (08118147035, 08084881405) appear in the FAQ.
-6. **Fathers of the Day**: check the wording of the two names.
-7. **Vendor spelling**: especially "Okeke Chukwudi Suit&".
+6. **Guests of Honour**: Father of the Day, Chairman of the Day (written "Dr. Pro S.Y. Umar": change to "Prof." if that is what is meant) and Chair Lady of the Day.
+7. **Vendor spelling**: check every vendor name.
 8. **Gift message** (a warm default is in place).
 9. **The music**: see section 5.
 10. **Hashtag**: `#A&R2026` is shown as given. The `&` stops it working as a clickable hashtag on Instagram/TikTok. Consider `#AandR2026`.
@@ -40,7 +40,7 @@ Photos live in `assets/`. To replace one, save your new photo (WebP or JPG) with
 
 | Names | Used for |
 |---|---|
-| `hero-1.webp` to `hero-4.webp` | The four photos that fade into each other at the top |
+| `hero-0.webp` to `hero-4.webp` | The five photos that fade into each other at the top |
 | `envelope-card.webp` | The photo that slides out of the envelope (about 6:7, 900px wide) |
 | `story-1.webp` to `story-3.webp` | Our Story |
 | `g01.webp` … `g13.webp` and `g01-sm.webp` … | Gallery (big photo + small thumbnail) |
