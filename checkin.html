@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Door check-in</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+  :root{--maroon:#6B1D2A;--gold:#D9BF8F;--coffee:#2B1810;--green:#157345;--red:#A3162D;--amber:#8A5A00}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#1C0F09;color:#F3E8D2;font-family:Montserrat,system-ui,-apple-system,Arial,sans-serif;font-size:18px;display:flex;justify-content:center}
+  main{width:min(100%,520px);padding:24px 18px 60px}
+  h1{margin:0 0 4px;font-family:Cinzel,Georgia,serif;font-size:1.25rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);text-align:center}
+  .sub{margin:0 0 22px;text-align:center;font-size:.8rem;letter-spacing:.14em;color:#CDB88E}
+  label{display:block;margin:16px 0 6px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:#CDB88E}
+  input{width:100%;min-height:54px;padding:12px 14px;border-radius:4px;border:1.5px solid #8A6A2F;background:#2B1810;color:#fff;font-size:1.1rem;font-family:inherit}
+  button{width:100%;min-height:56px;margin-top:14px;border:0;border-radius:4px;font-family:inherit;font-weight:600;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .go{background:linear-gradient(115deg,#F6E7BF,#D9BF8F 40%,#B8935A);color:#2B1810}
+  .ghost{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
+  .res{margin-top:22px;padding:22px 18px;border-radius:6px;text-align:center;border:2px solid}
+  .res h2{margin:0 0 6px;font-size:1.3rem}
+  .res .big{font-size:1.6rem;font-weight:600;margin:6px 0}
+  .res p{margin:4px 0}
+  .ok{background:#0F3A24;border-color:#2BB673}.warn{background:#4A3300;border-color:#E2A93B}.bad{background:#4A0F18;border-color:#E5566B}
+  .stats{margin-top:26px;text-align:center;font-size:.85rem;color:#CDB88E}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:#fff}
+  .hidden{display:none}
+</style>
+</head>
+<body data-page="checkin">
+<main>
+  <h1>Door check-in</h1>
+  <p class="sub" id="who"></p>
+
+  <div id="pinBox">
+    <label for="pin">Staff PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  </div>
+
+  <label for="code">Guest code (or scan their QR with the phone camera)</label>
+  <input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="AR26-XXXX-XXXX">
+  <button class="go" id="checkBtn" type="button">Check guest</button>
+
+  <div id="out" aria-live="polite"></div>
+  <div class="stats" id="stats"></div>
+</main>
+
+<script src="script.js"></script>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  $('#who').textContent = CONFIG.couple.bride.known + ' & ' + CONFIG.couple.groom.known + ' · ' + CONFIG.event.dateLong;
+  var out=$('#out');
+  var pin = ''; try{ pin = sessionStorage.getItem('ar_pin')||''; }catch(e){}
+  $('#pin').value = pin;
+  var q = new URLSearchParams(location.search).get('code');
+  if(q) $('#code').value = q.toUpperCase();
+
+  function call(action, extra){
+    var EP = CONFIG.rsvp.endpoint;
+    if(!EP){ return Promise.reject(new Error('The RSVP endpoint is not set in script.js yet.')); }
+    var url = EP + (EP.indexOf('?')>-1?'&':'?') + 'action=' + action + '&pin=' + encodeURIComponent($('#pin').value) + (extra||'');
+    return fetch(url).then(function(r){return r.json();});
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function show(cls, html){ out.innerHTML = '<div class="res '+cls+'">'+html+'</div>'; }
+  function loadStats(){
+    call('stats').then(function(s){
+      if(s && s.ok) $('#stats').textContent = 'Arrived: ' + s.arrived + ' of ' + s.expected + ' expected guests (' + s.rsvps + ' RSVPs)';
+    }).catch(function(){});
+  }
+  function render(r, code){
+    if(!r || r.error === 'pin'){ show('bad','<h2>Wrong PIN</h2><p>Ask the organiser for the staff PIN.</p>'); return; }
+    if(!r.ok){ show('bad','<h2>Something went wrong</h2><p>'+esc(r.error||'Try again')+'</p>'); return; }
+    if(!r.found){ show('bad','<h2>NOT FOUND</h2><p>This code is not on the guest list.</p><p class="code">'+esc(code)+'</p><p>Check the spelling, or search the guest by name in the Google Sheet.</p>'); return; }
+    if(String(r.attending)!=='Joyfully accept'){ show('warn','<h2>Guest declined</h2><p class="big">'+esc(r.name)+'</p><p>This person replied that they cannot attend.</p>'); return; }
+    var guests = Number(r.guests)||1;
+    if(r.justNow){ show('ok','<h2>✓ WELCOME</h2><p class="big">'+esc(r.name)+'</p><p>Admit '+guests+(guests===1?' guest':' guests')+'</p><p class="code">'+esc(code)+'</p>'); loadStats(); return; }
+    if(r.checkedIn){ show('warn','<h2>ALREADY CHECKED IN</h2><p class="big">'+esc(r.name)+'</p><p>Admits '+guests+(guests===1?' guest':' guests')+'</p><p>Arrived: '+esc(r.checkedInAt)+'</p>'); return; }
+    show('ok','<h2>Valid pass</h2><p class="big">'+esc(r.name)+'</p><p>Admits '+guests+(guests===1?' guest':' guests')+'</p><button class="go" id="admit" type="button">Admit &amp; mark as arrived</button>');
+    $('#admit').addEventListener('click', function(){
+      this.disabled = true;
+      call('checkin','&code='+encodeURIComponent(code)).then(function(r2){ render(r2, code); }).catch(function(e){ show('bad','<h2>Could not save</h2><p>'+esc(e.message)+'</p>'); });
+    });
+  }
+  function check(){
+    var code = $('#code').value.trim().toUpperCase();
+    try{ sessionStorage.setItem('ar_pin', $('#pin').value); }catch(e){}
+    if(!code){ show('warn','<h2>Enter a code</h2><p>Type the guest code, or scan their QR code.</p>'); return; }
+    show('warn','<p>Checking…</p>');
+    call('verify','&code='+encodeURIComponent(code)).then(function(r){ render(r, code); })
+      .catch(function(e){ show('bad','<h2>Could not reach the guest list</h2><p>'+esc(e.message||'Check your internet connection.')+'</p>'); });
+  }
+  $('#checkBtn').addEventListener('click', check);
+  $('#code').addEventListener('keydown', function(e){ if(e.key==='Enter') check(); });
+  if(q && $('#pin').value) check(); else if($('#pin').value) loadStats();
+})();
+</script>
+</body>
+</html>
